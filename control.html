@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>⚡ Smart Charger Control</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.9.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center px-4">
+
+  <div class="bg-gray-800 p-6 rounded-xl w-full max-w-md shadow-xl border border-gray-700">
+    <h1 class="text-2xl font-bold text-center mb-6 text-green-400">🔌 Smart EV Charger Panel</h1>
+
+    <form id="chargeForm" class="space-y-4">
+      <div>
+        <label class="block text-sm mb-1">Charger ID</label>
+        <input type="text" id="chargerId" placeholder="e.g. c1" class="w-full p-2 rounded bg-gray-700 border border-gray-600 text-white" required>
+      </div>
+
+      <div class="flex space-x-2">
+        <div class="w-1/2">
+          <label class="block text-sm mb-1">🔋 Current Battery %</label>
+          <input type="number" id="currentLevel" min="0" max="100" placeholder="e.g. 40" class="w-full p-2 rounded bg-gray-700 border border-gray-600 text-white" required>
+        </div>
+        <div class="w-1/2">
+          <label class="block text-sm mb-1">🎯 Target Battery %</label>
+          <input type="number" id="targetLevel" min="1" max="100" placeholder="e.g. 80" class="w-full p-2 rounded bg-gray-700 border border-gray-600 text-white" required>
+        </div>
+      </div>
+
+      <button class="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-2 rounded shadow mt-3">
+        ▶️ Start Smart Charging
+      </button>
+    </form>
+
+    <p id="statusMsg" class="text-sm text-center mt-4 text-green-300"></p>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyD2f_E0eGuzoLP8oagwDDt6J24ue7i2r-0",
+      authDomain: "chargermap-98382.firebaseapp.com",
+      projectId: "chargermap-98382",
+      storageBucket: "chargermap-98382.appspot.com",
+      messagingSenderId: "916881065140",
+      appId: "1:916881065140:web:dae27014435067afa383e1"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    document.getElementById("chargeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const id = document.getElementById("chargerId").value.trim().toLowerCase();
+      const current = parseInt(document.getElementById("currentLevel").value);
+      const target = parseInt(document.getElementById("targetLevel").value);
+
+      const statusMsg = document.getElementById("statusMsg");
+
+      if (isNaN(current) || isNaN(target) || current >= target || current < 0 || target > 100) {
+        statusMsg.textContent = "⚠️ Invalid battery % range.";
+        statusMsg.classList.add("text-red-400");
+        return;
+      }
+
+      const percentToCharge = target - current;
+      const minutesPerPercent = 1; // You can later make dynamic
+      const duration = percentToCharge * minutesPerPercent;
+      const engagedAt = Date.now();
+
+      try {
+        await db.collection("chargers").doc(id).update({
+          status: "occupied",
+          engagedAt,
+          durationMins: duration
+        });
+        statusMsg.textContent = `✅ Charging started on ${id} for ${duration} mins (${percentToCharge}% charged)`;
+        statusMsg.classList.remove("text-red-400");
+        statusMsg.classList.add("text-green-300");
+      } catch (error) {
+        statusMsg.textContent = "❌ Charger ID not found or network error.";
+        statusMsg.classList.add("text-red-400");
+      }
+    });
+  </script>
+</body>
+</html>
